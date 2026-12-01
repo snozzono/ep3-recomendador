@@ -24,7 +24,7 @@ Entorno de la verificación: Windows, Python 3.12.10 (`.venv`), Docker 29.4.1. T
 | Locust headless, 20 usuarios, 30 s (`RATE_LIMIT_POR_MINUTO=100000`) | OK | 956 peticiones, 0 fallos; `/recomendar` p50 30 ms, p95 160 ms, p99 210 ms (`tests/resultados_locust_stats.csv`) |
 | `docker compose down` | OK | 0 contenedores `ep3-*` activos |
 
-Modelo: el job de SageMaker `ep3-svd-2026-11-24-15-45-45-251` está `Completed`. La Lambda y la API de AWS se probaron en una sesión anterior (401 sin clave, 200 con clave, 404 usuario inexistente, 400 sin `usuario`); **no se volvieron a ejecutar el 24-11-2026**.
+Modelo: el job de SageMaker `ep3-svd-2026-12-01-00-56-13-381` está `Completed` (219 s, `ml.t3.large`, cuenta `431988622981`). Lambda y API de AWS re-verificadas el 01-12-2026: 401 sin clave, 200 con clave, 404 usuario inexistente, 400 sin `usuario`. API `048izmilzk`.
 
 Pruebas anteriores (no repetidas en esta verificación):
 
@@ -250,7 +250,7 @@ Todo se ejecuta en **AWS CloudShell** (us-east-1), en el orden de `aws\README.md
 
 Recursos actuales:
 
-- API: `ep3-recomendador-api`, id **`5uli1pw7qf`**. URL: `https://5uli1pw7qf.execute-api.us-east-1.amazonaws.com/recomendar`
+- API: `ep3-recomendador-api`, id **`048izmilzk`**. URL: `https://048izmilzk.execute-api.us-east-1.amazonaws.com/recomendar`
 - Lambda: `ep3-recomendador` (logs en CloudWatch `/aws/lambda/ep3-recomendador`)
 
 La clave de la API no está en el repo: se pasa con `export API_KEY=...` en CloudShell, con el mismo valor que el `.env` local.

@@ -56,7 +56,7 @@ Tarda varios minutos (dataset completo). Ve el log en pantalla.
 bash 03_publicar_modelo.sh
 ```
 
-**Punto de control:** imprime `MODEL_KEY=modelos/modelo_svd-<fecha>.npz`. Verificar: `aws s3 ls s3://ep2-equipo1-128688195152/modelos/`.
+**Punto de control:** imprime `MODEL_KEY=modelos/modelo_svd-<fecha>.npz`. Verificar: `aws s3 ls s3://ep3-equipo1-431988622981/modelos/`.
 
 ## Paso 4 · Lambda y API Gateway
 
@@ -120,4 +120,4 @@ Verificación posterior: `bash 00_verificar.sh` debe marcar FALTA en Lambda y AP
 ## Notas
 
 - La API devuelve `parent_asin`, no nombres de producto. Los nombres requieren `meta_Industrial_and_Scientific`, no descargado.
-- Paso 2 verificado en la cuenta anterior (job `ep3-svd-2026-11-24-15-45-45-251`, `Completed`). En una cuenta nueva el job y el `API_ID` cambian: los imprime `10_todo.sh`.
+- Paso 2 verificado en la cuenta anterior (job `ep3-svd-2026-12-01-00-56-13-381`, `Completed`). En una cuenta nueva el job y el `API_ID` cambian: los imprime `10_todo.sh`.

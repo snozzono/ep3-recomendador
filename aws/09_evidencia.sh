@@ -55,14 +55,28 @@ echo "=== [9] Pruebas HTTP: sin parametro (esperado 400)"
 curl -s -w "\nHTTP %{http_code}\n" -H "X-API-Key: $API_KEY" "$API_URL"
 
 echo "=== [10] CloudWatch: ultimas invocaciones de la Lambda"
-aws logs describe-log-streams --region $REGION --log-group-name /aws/lambda/$FN \
-  --order-by LastEventTime --descending --max-items 1 \
-  --query 'logStreams[0].logStreamName' --output text > /tmp/stream.txt
-aws logs get-log-events --region $REGION --log-group-name /aws/lambda/$FN \
-  --log-stream-name "$(cat /tmp/stream.txt)" --limit 15 \
-  --query 'events[].message' --output text | tail -n 15
+# CloudWatch tarda 1-2 min en crear el log group tras la primera invocacion: esperar.
+for i in $(seq 1 30); do
+  LG=$(aws logs describe-log-groups --region $REGION \
+    --log-group-name-prefix "/aws/lambda/$FN" \
+    --query 'logGroups[0].logGroupName' --output text 2>/dev/null)
+  [ -n "$LG" ] && [ "$LG" != "None" ] && break
+  echo "  esperando el log group de la Lambda (${i}/30)..."
+  sleep 5
+done
+if [ -n "$LG" ] && [ "$LG" != "None" ]; then
+  aws logs describe-log-streams --region $REGION --log-group-name "$LG" \
+    --order-by LastEventTime --descending --max-items 1 \
+    --query 'logStreams[0].logStreamName' --output text > /tmp/stream.txt
+  aws logs get-log-events --region $REGION --log-group-name "$LG" \
+    --log-stream-name "$(cat /tmp/stream.txt)" --limit 15 \
+    --query 'events[].message' --output text | tail -n 15
+else
+  echo "  aun no hay log group; invocar la API y volver a correr este bloque"
+fi
 
 echo "=== [11] CloudWatch: Count y 4XX de API Gateway (ultima hora)"
+echo "  (las metricas de API Gateway tardan 1-2 min en aparecer)"
 aws cloudwatch get-metric-statistics --region $REGION --namespace AWS/ApiGateway \
   --metric-name Count --dimensions Name=ApiId,Value=$API_ID \
   --start-time "$(date -u -d '-1 hour' +%FT%TZ)" --end-time "$(date -u +%FT%TZ)" \

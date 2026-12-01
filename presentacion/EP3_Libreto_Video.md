@@ -11,7 +11,7 @@
 - Terminal local en el repo con `.venv` activo: `python -m pytest tests -q` (47 passed).
 - Terminal local con `uvicorn` (127.0.0.1:8000) o `docker compose up -d` listo.
 - Navegador en `http://127.0.0.1:8000/docs` (Swagger) y `http://127.0.0.1:8000/dashboard`.
-- Consola de SageMaker (job ep3-svd-2026-11-24-15-45-45-251) y de Lambda/API Gateway, abiertas en pestañas.
+- Consola de SageMaker (job ep3-svd-2026-12-01-00-56-13-381) y de Lambda/API Gateway, abiertas en pestañas.
 - Informe y presentación en PDF listos para mostrar.
 
 ## Bloque 1 · Martin · 0:00 a 4:00
@@ -21,7 +21,7 @@
 **Texto:**
 "Somos el equipo 1. Nuestro sistema recomienda productos industriales y científicos a partir de reseñas de Amazon. Usamos el dataset Amazon Reviews 2023, categoría Industrial and Scientific, en su versión 5-core: 412.947 interacciones, 50.985 usuarios y 25.848 productos. La densidad es muy baja, 0,031 %, así que el problema es difícil. La arquitectura tiene cuatro piezas: entrenamiento en SageMaker, un modelo publicado en S3, una Lambda que calcula recomendaciones y una API HTTP en API Gateway. Además, un servicio FastAPI local y RabbitMQ para registrar interacciones. El entrenamiento usa factorización ALS implícita con 32 factores, y corrió como job de SageMaker en una instancia ml.t3.large."
 
-**[PANTALLA]:** diagrama de arquitectura del informe → consola SageMaker, job `ep3-svd-2026-11-24-15-45-45-251` en estado Completed (captura [2]).
+**[PANTALLA]:** diagrama de arquitectura del informe → consola SageMaker, job `ep3-svd-2026-12-01-00-56-13-381` en estado Completed (captura [2]).
 
 ## Bloque 2 · Gabriel · 4:00 a 9:00
 

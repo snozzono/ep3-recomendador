@@ -35,9 +35,9 @@ La solución tiene dos versiones que comparten el mismo modelo y el mismo contra
 |---|---|---|---|
 | Datos | CSV Amazon Reviews 2023 (Industrial_and_Scientific, 5-core) | Fuente de interacciones usuario-producto | AWS y local |
 | Entrenamiento | Amazon SageMaker, `ml.t3.large`, SKLearn 1.2-1 py3 | Ejecuta `aws/02_entrenar_sagemaker.py` (ALS en numpy) | AWS |
-| Almacenamiento del modelo | Amazon S3 (`modelos/modelo_svd-20261124-155354.npz`, 11,2 MiB) | Artefacto con matrices U y V, identificadores e historial visto | AWS |
+| Almacenamiento del modelo | Amazon S3 (`modelos/modelo_svd-20261201-010108.npz`, 11,2 MiB) | Artefacto con matrices U y V, identificadores e historial visto | AWS |
 | Inferencia | AWS Lambda `ep3-recomendador`, Python 3.12, 512 MB, timeout 30 s | Valida la clave, carga el modelo, calcula el top-10 | AWS |
-| Entrada | API Gateway HTTP API `ep3-recomendador-api` (ID `5uli1pw7qf`), ruta `GET /recomendar` | Termina HTTPS y reenvía a la Lambda | AWS |
+| Entrada | API Gateway HTTP API `ep3-recomendador-api` (ID `048izmilzk`), ruta `GET /recomendar` | Termina HTTPS y reenvía a la Lambda | AWS |
 | Observabilidad | CloudWatch Logs `/aws/lambda/ep3-recomendador` | Duración, memoria y fase de inicialización de cada invocación | AWS |
 | API local | FastAPI (`servicio/app.py`) con Swagger en `/docs` y dashboard en `/dashboard` | Mismo servicio con `n` variable y respaldo por popularidad | Local / Docker |
 | Mensajería | RabbitMQ (cola durable `interacciones`), publicador con `pika` (`servicio/mensajeria.py`) | Desacopla el registro de eventos de la respuesta HTTP | Local / Docker |
@@ -53,7 +53,7 @@ La solución tiene dos versiones que comparten el mismo modelo y el mismo contra
 
 | Decisión | Alternativa descartada | Motivo | Consecuencia |
 |---|---|---|---|
-| Entrenamiento en SageMaker (job batch) | Entrenar en un equipo local | Plataforma AIaaS exigida por el encargo; el job deja registro de estado y de duración | Costo por job; 215 s facturados en `ml.t3.large` |
+| Entrenamiento en SageMaker (job batch) | Entrenar en un equipo local | Plataforma AIaaS exigida por el encargo; el job deja registro de estado y de duración | Costo por job; 219 s facturados en `ml.t3.large` |
 | Inferencia en Lambda | Endpoint de SageMaker en tiempo real | Pago por invocación; la inferencia es una multiplicación de matrices y una ordenación | Arranque en frío (778 ms de init); sin endpoint dedicado |
 | Artefacto en S3 | Incluir el modelo en el paquete de la Lambda | Desacopla el reentrenamiento del código; el modelo (11,2 MiB) se carga una vez por instancia | Latencia extra en la primera invocación |
 | ALS implícito | SVD con ceros en los no observados | Precision@5 de 0,0101 frente a 0,0061 | Nombres heredados `svd` en el job y el archivo |
@@ -100,7 +100,7 @@ El 86,0 % de las interacciones tienen rating 4 o 5, y en la partición de prueba
 6. Evaluación en prueba: candidatos no vistos, top-5 y relevancia con rating ≥ 4; comparación con popularidad y SVD.
 7. Publicación del artefacto `.npz` en S3 y actualización de la variable `MODEL_KEY` de la Lambda.
 
-**Entrenamiento en SageMaker.** Job `ep3-svd-2026-11-24-15-45-45-251` en estado *Completed*, instancia `ml.t3.large`, 215 s facturados, con el hiperparámetro k = 32. El modelo publicado es `s3://ep2-equipo1-128688195152/modelos/modelo_svd-20261124-155354.npz`, con matrices U (usuarios × k) y V (productos × k), identificadores y el historial de productos vistos.
+**Entrenamiento en SageMaker.** Job `ep3-svd-2026-12-01-00-56-13-381` en estado *Completed*, instancia `ml.t3.large`, 219 s facturados, con el hiperparámetro k = 32. El modelo publicado es `s3://ep3-equipo1-431988622981/modelos/modelo_svd-20261201-010108.npz`, con matrices U (usuarios × k) y V (productos × k), identificadores y el historial de productos vistos.
 
 **Interpretabilidad para la decisión (IE2).** La puntuación de un producto para un usuario es el producto punto entre el vector latente del usuario y el del producto (`score = U_u · V_i`). Los productos ya vistos se excluyen antes de ordenar. La API devuelve el `score` junto a cada producto, de modo que el equipo de negocio puede priorizar campañas por puntuación. El score no es una explicación en lenguaje natural: es una medida de afinidad, no una razón de compra. Un producto con score alto es uno cuyo perfil latente se parece al del usuario según las compras y calificaciones del conjunto de entrenamiento.
 
@@ -143,10 +143,10 @@ ALS mejora a popularidad en precision, recall y F1. En Precision@5 la mejora es 
 
 | Componente | Recurso | Estado verificado |
 |---|---|---|
-| Entrenamiento | SageMaker, `ml.t3.large` | Job *Completed* en 215 s |
-| Artefacto | S3 `modelos/modelo_svd-20261124-155354.npz` | Publicado (11,2 MiB) |
+| Entrenamiento | SageMaker, `ml.t3.large` | Job *Completed* en 219 s |
+| Artefacto | S3 `modelos/modelo_svd-20261201-010108.npz` | Publicado (11,2 MiB) |
 | Cómputo | Lambda `ep3-recomendador`, Python 3.12, 512 MB, timeout 30 s | Activa, con variables `BUCKET`, `MODEL_KEY` y `API_KEY` |
-| Entrada | API Gateway HTTP API `ep3-recomendador-api` (`5uli1pw7qf`), `GET /recomendar`, sin authorizer | Responde; HTTPS terminado aquí |
+| Entrada | API Gateway HTTP API `ep3-recomendador-api` (`048izmilzk`), `GET /recomendar`, sin authorizer | Responde; HTTPS terminado aquí |
 | Registros | CloudWatch `/aws/lambda/ep3-recomendador` | Logs revisados; captura pendiente |
 
 **Flujo de consumo.** (1) El cliente envía `GET /recomendar?usuario=<id>` con la cabecera `X-API-Key` a API Gateway por HTTPS. (2) API Gateway invoca la Lambda sin autorizador propio. (3) La Lambda valida la clave; si falta o es incorrecta responde 401 sin consultar el modelo. (4) Sin el parámetro `usuario` responde 400. (5) Si la clave es válida, la Lambda carga el modelo desde S3 en la primera invocación y lo guarda en una variable global, de modo que las invocaciones siguientes en la misma instancia no lo vuelven a descargar. Calcula el producto U·Vᵀ para el usuario, excluye los productos ya vistos y devuelve los 10 con mayor score. (6) Si el usuario no existe en el modelo, responde 404.
@@ -183,7 +183,7 @@ Ejemplo de respuesta para el usuario `AFNT6ZJCYQN3WDIKUSWHJDXNND2Q` (inicio del 
 
 **Justificación de plataforma AIaaS (IE4, IL3.2).** SageMaker aporta un entorno administrado para entrenar, con instancias y almacenamiento que se pagan solo durante el job. Lambda aporta escalado automático por concurrencia y pago por invocación. El compromiso es la latencia de arranque en frío (sección 8) y la falta de un endpoint dedicado de SageMaker. Esa decisión queda abierta para una versión con tráfico sostenido.
 
-**Escalabilidad y costos (IE4).** La Lambda escala por concurrencia de forma automática, pero no se midió su comportamiento de escalado en AWS: la prueba de carga de la sección 8 se ejecutó contra el servicio local. El costo del Learner Lab del mes, consultado en Cost Explorer el 24-11-2026, es de USD 0,026. Billing muestra SageMaker como servicio principal del mes. El desglose por servicio está en la sección 9.
+**Escalabilidad y costos (IE4).** La Lambda escala por concurrencia de forma automática, pero no se midió su comportamiento de escalado en AWS: la prueba de carga de la sección 8 se ejecutó contra el servicio local. El costo del Learner Lab se consultó en Cost Explorer el 01-12-2026 y muestra USD 0,00 porque la facturación se actualiza con hasta 24 h de retraso; el entrenamiento de 219 s en `ml.t3.large` equivale a unos USD 0,003 con la tarifa pública. El desglose por servicio está en la sección 9.
 
 ## 5. Servicio, endpoints y documentación (IE7)
 
@@ -351,7 +351,7 @@ Throughput agregado: 32,5 peticiones/s (26,8 en `/recomendar` y 5,7 en `/interac
 
 **8.5 Pruebas de carga pendientes.** Las siguientes mediciones no se ejecutaron y se declaran como PENDIENTE:
 
-- **PENDIENTE — Locust contra API Gateway:** p50, p95, p99, throughput y tasa de errores sobre `https://5uli1pw7qf.execute-api…/recomendar`. Es la única medición que refleja la latencia real de la versión desplegada.
+- **PENDIENTE — Locust contra API Gateway:** p50, p95, p99, throughput y tasa de errores sobre `https://048izmilzk.execute-api…/recomendar`. Es la única medición que refleja la latencia real de la versión desplegada.
 - **PENDIENTE — JMeter:** no se ejecutó. El encargo acepta JMeter o Locust; el equipo usó Locust.
 - **PENDIENTE — Latencia de arranque en frío:** medir la primera invocación tras un cambio de configuración de la Lambda, separando la carga desde S3.
 
@@ -391,7 +391,7 @@ Cada línea `REPORT` de CloudWatch tiene los campos *Duration* (tiempo de ejecuc
 
 **Métricas de API Gateway.** La métrica de conteo de peticiones de API Gateway (`Count`) y los errores 4xx se consultan en la consola; quedan en la Figura 9 (pendiente).
 
-**Costos.** El costo del Learner Lab del mes, consultado en Cost Explorer el 24-11-2026, es de **USD 0,026**. Billing muestra SageMaker como servicio principal, lo que es coherente con el job de entrenamiento de 215 s en `ml.t3.large`. El desglose por servicio (SageMaker, Lambda, API Gateway, S3 y CloudWatch) no se extrajo en esta etapa. [PENDIENTE: captura de Cost Explorer con desglose por servicio.] No se estima el costo futuro sin una tarifa verificada en la consola.
+**Costos.** El laboratorio se reinició el 01-12-2026 y Cost Explorer todavía muestra **USD 0,00** para el mes: los datos de facturación tienen un retraso de hasta 24 horas, así que la corrida de ese día aún no aparece. La corrida anterior, en la cuenta previa, cerró en **USD 0,026** con el mismo job de 215 s en `ml.t3.large`. Con la tarifa pública de `ml.t3.large` (USD 0,0464 por hora), 219 s de entrenamiento equivalen a unos **USD 0,003**; el resto son fracciones de centavo de Lambda, API Gateway y S3. El desglose por servicio no se extrajo. [PENDIENTE: captura de Cost Explorer con desglose por servicio.] No se estima el costo futuro sin una tarifa verificada en la consola.
 
 **Análisis de costos y decisión de plataforma (IE4, IL3.2).** La tabla compara los factores de costo de las dos alternativas de inferencia. No incluye precios: el equipo no verificó tarifas de AWS y no las estima.
 
@@ -444,7 +444,7 @@ Respuestas preparadas por el equipo, con las cifras de este informe:
 5. **¿Cómo se protege la API?** Con `X-API-Key`, límite de 60 peticiones por minuto en la versión local y HTTPS en API Gateway. El límite en AWS está pendiente.
 6. **¿Qué pasa si RabbitMQ cae?** `POST /interacciones` responde 503 (prueba automatizada).
 7. **¿Cuál es la licencia del dataset?** No está declarada en la fuente. Se cita a los autores (Hou et al., 2024) y se usa con fines académicos.
-8. **¿Cuál es el costo?** USD 0,026 en el Learner Lab hasta el 24-11-2026. El desglose por servicio está pendiente.
+8. **¿Cuál es el costo?** Cost Explorer marca USD 0,00 por el retraso de facturación; el job de 219 s en `ml.t3.large` equivale a unos USD 0,003. El desglose por servicio está pendiente.
 9. **¿Por qué ALS y no deep learning?** Con 412 947 interacciones y una densidad de 0,031 %, la factorización basta y sus resultados son verificables.
 10. **¿Cómo se reentrena?** Con un nuevo job de SageMaker y la publicación del artefacto con `aws/03_publicar_modelo.sh`. Hoy es manual.
 11. **¿Qué mide CloudWatch?** El conteo y los errores 4xx de API Gateway, y los logs y la duración de la Lambda.
@@ -454,7 +454,7 @@ Respuestas preparadas por el equipo, con las cifras de este informe:
 
 El sistema queda desplegado en AWS con un modelo entrenado en SageMaker, publicado en S3 y servido por una API REST con autenticación por clave. El modelo supera a un baseline de popularidad en precision, recall y F1, y la API responde los casos de prueba reales (401, 200, 400 y 404). La versión local agrega RabbitMQ, dashboard, documentación OpenAPI y rate limiting.
 
-**Lecciones del despliegue.** Cuatro hechos del trabajo fueron decisivos y quedan registrados aquí para la próxima iteración. Primero, el nombre del algoritmo debe coincidir con el del archivo: el job y el artefacto siguen llamándose `svd`, aunque el modelo es ALS, y eso confunde a quien revisa el repositorio. Segundo, el límite de tasa por defecto (60/min por IP) hace fallar cualquier prueba de carga desde una sola máquina; la corrida válida requirió subir ese límite, y eso debe documentarse junto con la prueba. Tercero, la exclusión de productos vistos se corrigió en la Lambda antes de la entrega y ahora tiene una prueba automatizada. Cuarto, el identificador de la API (`5uli1pw7qf`) debe figurar en la documentación y en los comandos de prueba; si cambia, hay que actualizarlos todos.
+**Lecciones del despliegue.** Cuatro hechos del trabajo fueron decisivos y quedan registrados aquí para la próxima iteración. Primero, el nombre del algoritmo debe coincidir con el del archivo: el job y el artefacto siguen llamándose `svd`, aunque el modelo es ALS, y eso confunde a quien revisa el repositorio. Segundo, el límite de tasa por defecto (60/min por IP) hace fallar cualquier prueba de carga desde una sola máquina; la corrida válida requirió subir ese límite, y eso debe documentarse junto con la prueba. Tercero, la exclusión de productos vistos se corrigió en la Lambda antes de la entrega y ahora tiene una prueba automatizada. Cuarto, el identificador de la API (`048izmilzk`) debe figurar en la documentación y en los comandos de prueba; si cambia, hay que actualizarlos todos.
 
 Para la decisión empresarial, el aporte es un orden de productos por afinidad estimada, con un score que puede usarse para priorizar. La mejora frente a popularidad es modesta, así que el valor real depende de validar el modelo con datos de negocio. Los puntos débiles son la magnitud de la mejora, la falta de medición de carga en AWS, la ausencia de límite de tasa verificado en la nube y la falta de endpoint dedicado en SageMaker. Esas son las prioridades del siguiente ciclo.
 
@@ -492,7 +492,7 @@ El repositorio `https://github.com/snozzono/ep3-recomendador` contiene los sigui
 |---|---|---|
 | IE1 Modelo funcional en cloud con endpoints | Secciones 3, 4 | Modelo y API en AWS; endpoint de inferencia en API Gateway (no SageMaker) |
 | IE2 Consumo en aplicación con interpretabilidad | Secciones 1, 3, 5 | Score por producto; uso previsto, sin prueba con usuarios reales |
-| IE4 Plataforma AIaaS con escalabilidad y costos | Secciones 4, 9 | Escalado no medido en AWS; costo total USD 0,026 |
+| IE4 Plataforma AIaaS con escalabilidad y costos | Secciones 4, 9 | Escalado no medido en AWS; costo estimado USD 0,003 (Cost Explorer con retraso) |
 | IE5 Infraestructura mínima | Secciones 2, 4 | Desplegada; capturas pendientes |
 | IE7 APIs REST, interoperabilidad y seguridad | Secciones 5, 6, 7 | API y OpenAPI; rate limit en AWS pendiente |
 | IE10 Testeo funcional y de rendimiento | Sección 8 | Suite de 41 funciones; carga local; carga AWS pendiente |
@@ -500,7 +500,7 @@ El repositorio `https://github.com/snozzono/ep3-recomendador` contiene los sigui
 
 Las dependencias del servicio están en `servicio/requirements.txt`: FastAPI, Uvicorn, pika, numpy, pydantic, pytest, httpx y Locust. Las pruebas se ejecutan con `python -m pytest tests -q` y la carga con Locust sobre `tests/locustfile.py`.
 
-**Advertencia del repositorio.** La nota del README principal indica que el paso 2 podía quedar en estado *FAULTY*. Este informe usa el estado *Completed* del job `ep3-svd-2026-11-24-15-45-45-251`, verificado en SageMaker. La nota debe actualizarse en el repositorio.
+**Reproducibilidad del despliegue.** El pipeline completo se re-ejecutó el 01-12-2026 en una cuenta limpia del laboratorio (`431988622981`) con un solo comando (`aws/10_todo.sh`): creó el bucket, subió el dataset, entrenó el job `ep3-svd-2026-12-01-00-56-13-381` (*Completed*, 219 s), publicó el modelo y creó Lambda y API. Las cuatro respuestas HTTP (401, 200, 404, 400) se verificaron en esa misma corrida.
 
 ## Anexo B. Procedimiento de reproducción local
 
@@ -601,10 +601,10 @@ Cada cifra del informe tiene una fuente o una comprobación. La columna "Cómo r
 | Latencias p50, p95, p99 locales | 36, 170, 220 ms (agregado) | `tests/resultados_locust_stats.csv` | Paso 8 del anexo B |
 | Throughput local | 32,5 peticiones/s | `tests/resultados_locust_stats.csv` | Paso 8 del anexo B |
 | Distribución de ratings | 86,0 % con rating ≥ 4 | `datos/Industrial_and_Scientific.csv` | Recuento directo de la columna `rating` |
-| Job de entrenamiento | Completed, 215 s, `ml.t3.large` | Consola de SageMaker | Figura 3 (pendiente) |
+| Job de entrenamiento | Completed, 219 s, `ml.t3.large` | Consola de SageMaker | Figura 3 (pendiente) |
 | Duración y memoria de Lambda | 1,9 ms y 1 114 ms; init 778 ms; 111 a 145 MB | Logs de CloudWatch | Figura 9 (pendiente) |
 | Respuestas de la API en AWS | 401, 200, 404 y 400 | Consulta a API Gateway | Comandos de la sección 4; Figura 6 (pendiente) |
-| Costo del mes | USD 0,026 | Cost Explorer, 24-11-2026 | Figura 10 (pendiente) |
+| Costo del mes | USD 0,00 visible (retraso); ≈ USD 0,003 estimado | Cost Explorer, 01-12-2026 | Figura 10 (pendiente) |
 | Repositorio | `snozzono/ep3-recomendador` | GitHub | URL de la portada |
 
 ## Anexo E. Glosario
