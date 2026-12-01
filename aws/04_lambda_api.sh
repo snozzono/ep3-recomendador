@@ -6,9 +6,9 @@
 # API_KEY es obligatoria: la Lambda exige la cabecera X-API-Key con ese mismo valor (usar solo caracteres sin comillas ni barras invertidas).
 set -euo pipefail
 
-BUCKET=ep2-equipo1-128688195152
+CUENTA=$(aws sts get-caller-identity --query Account --output text)
+BUCKET="${BUCKET:-ep3-equipo1-$CUENTA}"
 REGION=us-east-1
-CUENTA=128688195152
 ROLE_ARN=arn:aws:iam::$CUENTA:role/LabRole
 FN=ep3-recomendador
 RUTA="GET /recomendar"

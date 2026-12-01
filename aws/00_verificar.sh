@@ -1,6 +1,5 @@
 #!/bin/bash
 # Solo lectura: revisa el estado del laboratorio antes de correr el resto.
-BUCKET=ep2-equipo1-128688195152
 FN=ep3-recomendador
 API_NAME=ep3-recomendador-api
 REGION=us-east-1
@@ -9,7 +8,9 @@ ok()    { echo "OK      $1"; OK=$((OK+1)); }
 falla() { echo "FALTA   $1"; FALLA=$((FALLA+1)); }
 
 CUENTA=$(aws sts get-caller-identity --query Account --output text 2>/dev/null)
-[ "$CUENTA" = "128688195152" ] && ok "cuenta $CUENTA" || falla "cuenta (salida: $CUENTA)"
+[ -n "$CUENTA" ] && ok "cuenta $CUENTA" || falla "credenciales (sin cuenta; revisar ~/.aws/credentials)"
+BUCKET="${BUCKET:-ep3-equipo1-$CUENTA}"
+echo "        bucket: $BUCKET"
 
 aws s3 ls "s3://$BUCKET/datos/amazon-industrial/Industrial_and_Scientific.csv" >/dev/null 2>&1 \
   && ok "dataset en S3" || falla "dataset en S3 (correr 01_datos.sh)"

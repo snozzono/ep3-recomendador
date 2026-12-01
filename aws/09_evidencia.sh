@@ -5,7 +5,8 @@
 set -uo pipefail
 
 REGION=us-east-1
-BUCKET=ep2-equipo1-128688195152
+CUENTA=$(aws sts get-caller-identity --query Account --output text)
+BUCKET="${BUCKET:-ep3-equipo1-$CUENTA}"
 FN=ep3-recomendador
 API_NAME=ep3-recomendador-api
 USUARIO=${USUARIO:-AFNT6ZJCYQN3WDIKUSWHJDXNND2Q}

@@ -24,6 +24,13 @@ source "$HOME/venv-sm/bin/activate"
 cd "$HOME/ep3/aws"
 
 echo "=== PASO 1: verificar cuenta y datos"
+CUENTA=$(aws sts get-caller-identity --query Account --output text)
+BUCKET="${BUCKET:-ep3-equipo1-$CUENTA}"
+export BUCKET
+if ! aws s3 ls "s3://$BUCKET/datos/amazon-industrial/Industrial_and_Scientific.csv" >/dev/null 2>&1; then
+  echo "--- dataset ausente en s3://$BUCKET: se sube (01_datos.sh)"
+  bash 01_datos.sh
+fi
 bash 00_verificar.sh || true
 
 echo "=== PASO 2: entrenar en SageMaker (tarda ~4 min)"
@@ -31,7 +38,7 @@ python3 02_run.py
 
 echo "=== PASO 3: publicar modelo"
 bash 03_publicar_modelo.sh
-MODEL_KEY=$(aws s3api list-objects-v2 --bucket ep2-equipo1-128688195152 --prefix modelos/ \
+MODEL_KEY=$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix modelos/ \
   --query 'sort_by(Contents,&LastModified)[-1].Key' --output text --region $REGION)
 export MODEL_KEY
 echo "MODEL_KEY=$MODEL_KEY"

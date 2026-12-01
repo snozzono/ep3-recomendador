@@ -3,7 +3,8 @@
 # Uso: ./03_publicar_modelo.sh [nombre-del-training-job]
 set -euo pipefail
 
-BUCKET=ep2-equipo1-128688195152
+CUENTA=$(aws sts get-caller-identity --query Account --output text)
+BUCKET="${BUCKET:-ep3-equipo1-$CUENTA}"
 REGION=us-east-1
 
 JOB="${1:-}"

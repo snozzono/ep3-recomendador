@@ -2,9 +2,18 @@
 
 Todo se ejecuta en **AWS CloudShell** (us-east-1). Cada paso termina con un **punto de control**: no sigas si no se cumple.
 
-Cuenta `128688195152` · bucket `ep2-equipo1-128688195152` · rol `LabRole` · instance profile `LabInstanceProfile`.
+Cuenta y bucket se detectan solos: `CUENTA=$(aws sts get-caller-identity ...)` y `BUCKET=ep3-equipo1-<cuenta>`. Rol `LabRole` · instance profile `LabInstanceProfile`.
 
-## Paso 0 · Preparar el entorno
+## Camino rápido · todo en un comando
+
+```bash
+export API_KEY=ep3-clave-local-2026
+bash <(curl -fsSL https://raw.githubusercontent.com/snozzono/ep3-recomendador/main/aws/10_todo.sh)
+```
+
+Hace: clona el repo, crea el venv, crea el bucket, sube el dataset si falta, entrena en SageMaker (~4 min), publica el modelo, crea Lambda + API Gateway y corre la evidencia. Al final imprime `API_ID` y la `URL`.
+
+## Paso 0 · Preparar el entorno (solo, si no usas el camino rápido)
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/snozzono/ep3-recomendador/main/aws/00_preparar.sh)
@@ -111,4 +120,4 @@ Verificación posterior: `bash 00_verificar.sh` debe marcar FALTA en Lambda y AP
 ## Notas
 
 - La API devuelve `parent_asin`, no nombres de producto. Los nombres requieren `meta_Industrial_and_Scientific`, no descargado.
-- Paso 2 verificado: el job `ep3-svd-2026-11-24-15-45-45-251` está `Completed` (fix `-k/--k` aplicado). API ID actual: `5uli1pw7qf`.
+- Paso 2 verificado en la cuenta anterior (job `ep3-svd-2026-11-24-15-45-45-251`, `Completed`). En una cuenta nueva el job y el `API_ID` cambian: los imprime `10_todo.sh`.
